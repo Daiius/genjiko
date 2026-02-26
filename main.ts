@@ -16,7 +16,7 @@ const STEM_HEIGHT = 2; // 縦線根元の高さ
 
 // ポジション(1-based) → グリッド列(0-based)
 function posToCol(pos: number): number {
-  return (pos - 1) * 2;
+  return (N - pos) * 2;
 }
 
 /**
@@ -57,9 +57,9 @@ function renderPattern(blocks: LeveledBlock[]): string[] {
 
   for (const blk of multiBlocks) {
     const row = maxLevel - blk.level;
-    const colMin = posToCol(blk.min);
-    const colMax = posToCol(blk.max);
-    for (let c = colMin; c <= colMax; c++) {
+    const colLeft = posToCol(blk.max);
+    const colRight = posToCol(blk.min);
+    for (let c = colLeft; c <= colRight; c++) {
       hLineAt[row][c] = true;
     }
   }
