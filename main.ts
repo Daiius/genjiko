@@ -3,9 +3,12 @@
 import * as fs from "fs";
 import {
   assertRgs,
+  assignLevelsA,
   enumerateRgs,
   generateAllGenjikoPatterns,
+  rgsToBlocks,
   rgsToLeveledBlocksA,
+  type Block,
   type LeveledBlock,
   type RGS,
 } from "./genjiko.js";
@@ -192,7 +195,7 @@ function printGrid(items: { label: string; blocks: LeveledBlock[] }[], colsPerRo
 
 // --- data.json 読み込み ---
 
-function loadData(): { name: string; rgs: number[] }[] {
+function loadData(): { name: string; rgs: number[]; levels?: number[] }[] {
   const raw = fs.readFileSync(new URL("./data.json", import.meta.url), "utf-8");
   return JSON.parse(raw);
 }
@@ -275,9 +278,51 @@ function commandValidate() {
     }
   }
 
+  // 5. levels チェック
+  for (const entry of data) {
+    if (!entry.levels) continue;
+    const blocks = rgsToBlocks(entry.rgs);
+    const multiCount = blocks.filter((b) => b.positions.length > 1).length;
+
+    if (!Array.isArray(entry.levels)) {
+      errors.push(`${entry.name}: levels が配列ではありません`);
+      continue;
+    }
+    if (entry.levels.length !== multiCount) {
+      errors.push(
+        `${entry.name}: levels の長さが ${entry.levels.length}（複数要素ブロック数 ${multiCount} であるべき）`,
+      );
+    }
+    for (let i = 0; i < entry.levels.length; i++) {
+      const v = entry.levels[i];
+      if (!Number.isInteger(v) || v < 1) {
+        errors.push(`${entry.name}: levels[${i}] = ${v}（1以上の整数であるべき）`);
+      }
+    }
+    // 最小値が1で、使われる値が 1,2,...,max と連続しているか
+    if (entry.levels.length > 0 && entry.levels.every((v) => Number.isInteger(v) && v >= 1)) {
+      const min = Math.min(...entry.levels);
+      if (min !== 1) {
+        errors.push(`${entry.name}: levels の最小値が ${min}（1であるべき）`);
+      }
+      const max = Math.max(...entry.levels);
+      const used = new Set(entry.levels);
+      for (let v = 1; v <= max; v++) {
+        if (!used.has(v)) {
+          errors.push(`${entry.name}: levels に ${v} が無く飛びがあります（使用値: ${[...used].sort().join(",")}）`);
+          break;
+        }
+      }
+    }
+  }
+
   // 結果出力
   if (errors.length === 0) {
-    console.log("OK: data.json は正常です（52件、重複なし、全パターン網羅）");
+    const levelsCount = data.filter((e) => e.levels).length;
+    const levelsOk = levelsCount === 52 ? "全件正常" : `${levelsCount}/52件`;
+    console.log(
+      `OK: data.json は正常です（52件、重複なし、全パターン網羅、levels ${levelsOk}）`,
+    );
     process.exit(0);
   } else {
     console.error("data.json に問題があります:");
@@ -286,6 +331,65 @@ function commandValidate() {
     }
     process.exit(1);
   }
+}
+
+function applyLevels(blocks: Block[], levels: number[]): LeveledBlock[] {
+  const multiBlocks = blocks.filter((b) => b.positions.length > 1);
+  return multiBlocks.map((blk, i) => ({ ...blk, level: levels[i] }));
+}
+
+function printComparison(
+  name: string,
+  rgs: number[],
+  algoBlocks: LeveledBlock[],
+  tradBlocks: LeveledBlock[],
+) {
+  const algoLines = renderPattern(algoBlocks);
+  const tradLines = renderPattern(tradBlocks);
+
+  const maxRows = Math.max(algoLines.length, tradLines.length);
+  while (algoLines.length < maxRows) algoLines.unshift(" ".repeat(GRID_WIDTH));
+  while (tradLines.length < maxRows) tradLines.unshift(" ".repeat(GRID_WIDTH));
+
+  const GAP = "   ";
+  console.log(`  ${name} [${rgs.join(",")}]`);
+
+  const labelAlgo = "算出".padStart(Math.floor((GRID_WIDTH + 4) / 2)).padEnd(GRID_WIDTH);
+  const labelTrad = "伝統".padStart(Math.floor((GRID_WIDTH + 4) / 2)).padEnd(GRID_WIDTH);
+  console.log(labelAlgo + GAP + labelTrad);
+
+  for (let r = 0; r < maxRows; r++) {
+    console.log(algoLines[r] + GAP + tradLines[r]);
+  }
+  console.log();
+}
+
+function commandCompare() {
+  const data = loadData();
+  let diffCount = 0;
+  let totalCount = 0;
+
+  for (const entry of data) {
+    if (!entry.levels) continue;
+    totalCount++;
+
+    const blocks = rgsToBlocks(entry.rgs);
+    const algoBlocks = assignLevelsA(blocks);
+    const algoMulti = algoBlocks.filter((b) => b.positions.length > 1);
+    const algoLevels = algoMulti.map((b) => b.level);
+
+    const trad = entry.levels;
+    const same =
+      algoLevels.length === trad.length && algoLevels.every((v, i) => v === trad[i]);
+
+    if (!same) {
+      diffCount++;
+      const tradBlocks = applyLevels(blocks, trad);
+      printComparison(entry.name, entry.rgs, algoBlocks, tradBlocks);
+    }
+  }
+
+  console.log(`${diffCount}/${totalCount} パターンが異なります`);
 }
 
 // --- ルーティング ---
@@ -302,8 +406,11 @@ switch (subcommand) {
   case "validate":
     commandValidate();
     break;
+  case "compare":
+    commandCompare();
+    break;
   default:
     console.error(`Unknown subcommand: ${subcommand}`);
-    console.error("Usage: tsx main.ts [all|validate]");
+    console.error("Usage: tsx main.ts [all|validate|compare]");
     process.exit(1);
 }
