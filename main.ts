@@ -7,13 +7,14 @@ import {
   enumerateRgs,
   filterMultiBlocks,
   generateAllGenjikoPatterns,
+  multiBlocksByLabelOrder,
   rgsToBlocks,
   rgsToLeveledBlocksA,
   type Block,
   type LeveledBlock,
   type RGS,
 } from "./genjiko.ts";
-import { compose, ruleContainedLower } from "./rules.ts";
+import { compose, ruleContainedLower, ruleCrossingMorePositionsLower } from "./rules.ts";
 
 const N = 5;
 const GRID_WIDTH = 9; // 列 0,2,4,6,8 にポジション配置、奇数列は横線ギャップ
@@ -337,8 +338,8 @@ const commandValidate = () => {
   }
 };
 
-const applyLevels = (blocks: Block[], levels: number[]): LeveledBlock[] =>
-  filterMultiBlocks(blocks).map((blk, i) => ({ ...blk, level: levels[i] }));
+const applyLevels = (rgs: number[], blocks: Block[], levels: number[]): LeveledBlock[] =>
+  multiBlocksByLabelOrder(rgs, blocks).map((blk, i) => ({ ...blk, level: levels[i] }));
 
 const printComparison = (
   name: string,
@@ -366,12 +367,12 @@ const printComparison = (
 const levelsMatch = (a: number[], b: number[]): boolean =>
   a.length === b.length && a.every((v, i) => v === b[i]);
 
-const getMultiLevels = (blocks: LeveledBlock[]): number[] =>
-  filterMultiBlocks(blocks).map((b) => b.level);
+const getMultiLevels = (rgs: number[], blocks: LeveledBlock[]): number[] =>
+  multiBlocksByLabelOrder(rgs, blocks).map((b) => b.level);
 
 const commandCompare = () => {
   const data = loadData();
-  const rules = compose(ruleContainedLower);
+  const rules = compose(ruleContainedLower, ruleCrossingMorePositionsLower);
 
   let baseDiff = 0;
   let rulesDiff = 0;
@@ -386,14 +387,14 @@ const commandCompare = () => {
     const rulesBlocks = rules(algoBlocks);
     const trad = entry.levels;
 
-    const algoMatch = levelsMatch(getMultiLevels(algoBlocks), trad);
-    const rulesMatch = levelsMatch(getMultiLevels(rulesBlocks), trad);
+    const algoMatch = levelsMatch(getMultiLevels(entry.rgs, algoBlocks), trad);
+    const rulesMatch = levelsMatch(getMultiLevels(entry.rgs, rulesBlocks), trad);
 
     if (!algoMatch) baseDiff++;
     if (!rulesMatch) rulesDiff++;
 
     if (!rulesMatch) {
-      const tradBlocks = applyLevels(blocks, trad);
+      const tradBlocks = applyLevels(entry.rgs, blocks, trad);
       printComparison(entry.name, entry.rgs, rulesBlocks, tradBlocks);
     }
   }

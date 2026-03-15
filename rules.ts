@@ -46,3 +46,44 @@ export const ruleContainedLower: LevelRule = (blocks) => {
 
   return result;
 };
+
+/**
+ * 交差時の縦線数ルール: 包含関係がなく区間が交差するペアについて、
+ * positions の数（縦線数）が多い方が低い level を持つようにする。
+ */
+export const ruleCrossingMorePositionsLower: LevelRule = (blocks) => {
+  const result = blocks.map((b) => ({ ...b }));
+  const multi = filterMultiBlocks(result);
+  if (multi.length < 2) return result;
+
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (let i = 0; i < multi.length; i++) {
+      for (let j = i + 1; j < multi.length; j++) {
+        const a = multi[i];
+        const b = multi[j];
+
+        // 包含関係がある場合はスキップ（ruleContainedLower の管轄）
+        if (a.min <= b.min && a.max >= b.max) continue;
+        if (b.min <= a.min && b.max >= a.max) continue;
+
+        // 区間が交差していない場合もスキップ
+        if (a.max < b.min || b.max < a.min) continue;
+
+        // 縦線数が同じ場合はスキップ
+        if (a.positions.length === b.positions.length) continue;
+
+        // 縦線が多い方が低い level を持つべき
+        const morePos = a.positions.length > b.positions.length ? a : b;
+        const lessPos = a.positions.length > b.positions.length ? b : a;
+        if (morePos.level > lessPos.level) {
+          [morePos.level, lessPos.level] = [lessPos.level, morePos.level];
+          changed = true;
+        }
+      }
+    }
+  }
+
+  return result;
+};

@@ -16,6 +16,17 @@ export type LeveledBlock = Block & {
 export const filterMultiBlocks = <T extends Block>(blocks: T[]): T[] =>
   blocks.filter((b) => b.positions.length > 1);
 
+/**
+ * RGS のラベル出現順でマルチブロックを返す。
+ * data.json の levels はこの順序で入力されている。
+ */
+export const multiBlocksByLabelOrder = (rgs: RGS, blocks: Block[]): Block[] => {
+  const multi = filterMultiBlocks(blocks);
+  // rgs 中での各ブロックの最初の出現位置（ラベル値の初出位置）
+  const firstAppearance = (blk: Block): number => blk.positions[0]! - 1; // 0-based index in rgs
+  return [...multi].sort((a, b) => firstAppearance(a) - firstAppearance(b));
+};
+
 export const assertRgs = (rgs: number[]) => {
   if (rgs.length === 0) throw new Error("RGS must be non-empty");
   if (rgs[0] !== 1) throw new Error("RGS must start with 1");
