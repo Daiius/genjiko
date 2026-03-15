@@ -12,6 +12,7 @@ import {
   type LeveledBlock,
   type RGS,
 } from "./genjiko.js";
+import { compose, ruleContainedLower } from "./rules.js";
 
 const N = 5;
 const GRID_WIDTH = 9; // 列 0,2,4,6,8 にポジション配置、奇数列は横線ギャップ
@@ -364,9 +365,20 @@ function printComparison(
   console.log();
 }
 
+function levelsMatch(a: number[], b: number[]): boolean {
+  return a.length === b.length && a.every((v, i) => v === b[i]);
+}
+
+function getMultiLevels(blocks: LeveledBlock[]): number[] {
+  return blocks.filter((b) => b.positions.length > 1).map((b) => b.level);
+}
+
 function commandCompare() {
   const data = loadData();
-  let diffCount = 0;
+  const rules = compose(ruleContainedLower);
+
+  let baseDiff = 0;
+  let rulesDiff = 0;
   let totalCount = 0;
 
   for (const entry of data) {
@@ -375,21 +387,23 @@ function commandCompare() {
 
     const blocks = rgsToBlocks(entry.rgs);
     const algoBlocks = assignLevelsA(blocks);
-    const algoMulti = algoBlocks.filter((b) => b.positions.length > 1);
-    const algoLevels = algoMulti.map((b) => b.level);
-
+    const rulesBlocks = rules(algoBlocks);
     const trad = entry.levels;
-    const same =
-      algoLevels.length === trad.length && algoLevels.every((v, i) => v === trad[i]);
 
-    if (!same) {
-      diffCount++;
+    const algoMatch = levelsMatch(getMultiLevels(algoBlocks), trad);
+    const rulesMatch = levelsMatch(getMultiLevels(rulesBlocks), trad);
+
+    if (!algoMatch) baseDiff++;
+    if (!rulesMatch) rulesDiff++;
+
+    if (!rulesMatch) {
       const tradBlocks = applyLevels(blocks, trad);
-      printComparison(entry.name, entry.rgs, algoBlocks, tradBlocks);
+      printComparison(entry.name, entry.rgs, rulesBlocks, tradBlocks);
     }
   }
 
-  console.log(`${diffCount}/${totalCount} パターンが異なります`);
+  console.log(`ベース: ${baseDiff}/${totalCount} パターンが異なります`);
+  console.log(`ルール適用後: ${rulesDiff}/${totalCount} パターンが異なります`);
 }
 
 // --- ルーティング ---
