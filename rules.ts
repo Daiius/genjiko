@@ -2,6 +2,8 @@
 //
 // 各ルールは LeveledBlock[] を受け取り、level を調整した新しい配列を返す。
 // ルールは compose() で合成でき、適用順序を変えて実験できる。
+// 後に適用されるルールが前のルールの結果を上書きするため、
+// より一般的なルールを先に、より特殊なルールを後に置く。
 
 import { filterMultiBlocks, type LeveledBlock } from "./genjiko.ts";
 
@@ -13,45 +15,22 @@ export type LevelRule = (blocks: LeveledBlock[]) => LeveledBlock[];
 export const compose = (...rules: LevelRule[]): LevelRule =>
   (blocks) => rules.reduce((bs, rule) => rule(bs), blocks);
 
-/**
- * 包含ルール: ブロック A の区間 [min,max] が B を完全に包含するとき、
- * A の level が B より高くなければ level を入れ替える。
- * （外側の横線が高く、内側が低くなるようにする）
- */
-export const ruleContainedLower: LevelRule = (blocks) => {
-  const result = blocks.map((b) => ({ ...b }));
-  const multi = filterMultiBlocks(result);
-  if (multi.length < 2) return result;
+// --- ペア判定ヘルパー ---
 
-  // 全ペアについて包含関係をチェックし、違反があれば swap
-  let changed = true;
-  while (changed) {
-    changed = false;
-    for (let i = 0; i < multi.length; i++) {
-      for (let j = 0; j < multi.length; j++) {
-        if (i === j) continue;
-        const outer = multi[i];
-        const inner = multi[j];
-        if (
-          outer.min <= inner.min &&
-          outer.max >= inner.max &&
-          outer.level < inner.level
-        ) {
-          [outer.level, inner.level] = [inner.level, outer.level];
-          changed = true;
-        }
-      }
-    }
-  }
+const isContained = (a: LeveledBlock, b: LeveledBlock): boolean =>
+  a.min <= b.min && a.max >= b.max;
 
-  return result;
-};
+const isCrossing = (a: LeveledBlock, b: LeveledBlock): boolean =>
+  !isContained(a, b) && !isContained(b, a) && !(a.max < b.min || b.max < a.min);
 
 /**
- * 交差時の縦線数ルール: 包含関係がなく区間が交差するペアについて、
- * positions の数（縦線数）が多い方が低い level を持つようにする。
+ * 交差/包含ペアに対して「どちらが低い level を持つべきか」を判定する関数を受け取り、
+ * swap ループを実行する汎用ヘルパー。
+ * shouldBeLower(a, b) が a を返したら a を低くする、b なら b を低くする、null なら判定不能。
  */
-export const ruleCrossingMorePositionsLower: LevelRule = (blocks) => {
+const makeSwapRule = (
+  shouldBeLower: (a: LeveledBlock, b: LeveledBlock) => LeveledBlock | null,
+): LevelRule => (blocks) => {
   const result = blocks.map((b) => ({ ...b }));
   const multi = filterMultiBlocks(result);
   if (multi.length < 2) return result;
@@ -61,24 +40,11 @@ export const ruleCrossingMorePositionsLower: LevelRule = (blocks) => {
     changed = false;
     for (let i = 0; i < multi.length; i++) {
       for (let j = i + 1; j < multi.length; j++) {
-        const a = multi[i];
-        const b = multi[j];
-
-        // 包含関係がある場合はスキップ（ruleContainedLower の管轄）
-        if (a.min <= b.min && a.max >= b.max) continue;
-        if (b.min <= a.min && b.max >= a.max) continue;
-
-        // 区間が交差していない場合もスキップ
-        if (a.max < b.min || b.max < a.min) continue;
-
-        // 縦線数が同じ場合はスキップ
-        if (a.positions.length === b.positions.length) continue;
-
-        // 縦線が多い方が低い level を持つべき
-        const morePos = a.positions.length > b.positions.length ? a : b;
-        const lessPos = a.positions.length > b.positions.length ? b : a;
-        if (morePos.level > lessPos.level) {
-          [morePos.level, lessPos.level] = [lessPos.level, morePos.level];
+        const lower = shouldBeLower(multi[i], multi[j]);
+        if (!lower) continue;
+        const higher = lower === multi[i] ? multi[j] : multi[i];
+        if (lower.level > higher.level) {
+          [lower.level, higher.level] = [higher.level, lower.level];
           changed = true;
         }
       }
@@ -87,3 +53,50 @@ export const ruleCrossingMorePositionsLower: LevelRule = (blocks) => {
 
   return result;
 };
+
+// --- ルール定義 ---
+
+/**
+ * 包含ルール: ブロック A の区間 [min,max] が B を完全に包含するとき、
+ * 内側（B）を低くする。（外側の横線が高く、内側が低くなる）
+ */
+export const ruleContainedLower: LevelRule = makeSwapRule((a, b) => {
+  if (isContained(a, b)) return b; // a が外側 → b を低く
+  if (isContained(b, a)) return a; // b が外側 → a を低く
+  return null;
+});
+
+/**
+ * 交差時の span ルール: 交差するペアで span が異なる場合、
+ * span が広い方を低くする。
+ */
+export const ruleCrossingWiderSpanLower: LevelRule = makeSwapRule((a, b) => {
+  if (!isCrossing(a, b)) return null;
+  const spanA = a.max - a.min;
+  const spanB = b.max - b.min;
+  if (spanA === spanB) return null;
+  return spanA > spanB ? a : b;
+});
+
+/**
+ * 交差時の縦線数ルール: 交差するペアで positions 数が異なる場合、
+ * 多い方を低くする。
+ */
+export const ruleCrossingMorePositionsLower: LevelRule = makeSwapRule((a, b) => {
+  if (!isCrossing(a, b)) return null;
+  if (a.positions.length === b.positions.length) return null;
+  return a.positions.length > b.positions.length ? a : b;
+});
+
+/**
+ * 端接触ルール: 交差するペアのうち同 positions 数で、
+ * 片方だけが pos N（最後のアイテム、図の左端）を含む場合、そちらを低くする。
+ */
+export const ruleCrossingEdgeLower = (n: number): LevelRule => makeSwapRule((a, b) => {
+  if (!isCrossing(a, b)) return null;
+  if (a.positions.length !== b.positions.length) return null;
+  const aEdge = a.positions.includes(n);
+  const bEdge = b.positions.includes(n);
+  if (aEdge === bEdge) return null;
+  return aEdge ? a : b;
+});
