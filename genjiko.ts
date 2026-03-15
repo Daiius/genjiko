@@ -13,7 +13,10 @@ export type LeveledBlock = Block & {
   level: number; // 1,2,3...（大きいほど高い横線にする想定）
 };
 
-export function assertRgs(rgs: number[]) {
+export const filterMultiBlocks = <T extends Block>(blocks: T[]): T[] =>
+  blocks.filter((b) => b.positions.length > 1);
+
+export const assertRgs = (rgs: number[]) => {
   if (rgs.length === 0) throw new Error("RGS must be non-empty");
   if (rgs[0] !== 1) throw new Error("RGS must start with 1");
   let mx = 1;
@@ -23,13 +26,13 @@ export function assertRgs(rgs: number[]) {
     if (ai > mx + 1) throw new Error(`RGS constraint violated at i=${i}: ai=${ai} > max+1=${mx + 1}`);
     mx = Math.max(mx, ai);
   }
-}
+};
 
 /**
  * n要素の RGS を全列挙する。n=5 なら 52 個になる。
  * 例: [1,1,2,3,2] など
  */
-export function enumerateRgs(n: number): RGS[] {
+export const enumerateRgs = (n: number): RGS[] => {
   if (!Number.isInteger(n) || n <= 0) throw new Error("n must be positive integer");
 
   const out: number[][] = [];
@@ -54,13 +57,13 @@ export function enumerateRgs(n: number): RGS[] {
   for (const r of out) assertRgs(r);
 
   return out as RGS[];
-}
+};
 
 /**
  * RGS -> ブロック（同値類）へ変換
  * rgs[i] が同じものは同じブロック。positions は 1..n の位置番号。
  */
-export function rgsToBlocks(rgs: RGS): Block[] {
+export const rgsToBlocks = (rgs: RGS): Block[] => {
   const n = rgs.length;
   // ラベル値 -> positions
   const map = new Map<number, number[]>();
@@ -100,16 +103,15 @@ export function rgsToBlocks(rgs: RGS): Block[] {
   });
 
   return blocks;
-}
+};
 
 /**
  * 区間の「干渉」を判定。
  * 方式Aなので、区間 [min,max] が重なる（1点でも共有）なら干渉とみなす。
  * ※ 端点共有を干渉扱いにする/しないは、見た目で変えられるポイント。
  */
-export function intervalsConflict(a: Block, b: Block): boolean {
-  return !(a.max < b.min || b.max < a.min);
-}
+export const intervalsConflict = (a: Block, b: Block): boolean =>
+  !(a.max < b.min || b.max < a.min);
 
 /**
  * ブロックにレベルを割り当てる（方式A：区間グラフの貪欲彩色）。
@@ -117,7 +119,7 @@ export function intervalsConflict(a: Block, b: Block): boolean {
  * - ブロック順（rgsToBlocks が固定）に処理
  * - 既存レベルのうち、干渉しない最小レベルを選ぶ
  */
-export function assignLevelsA(blocks: Block[]): LeveledBlock[] {
+export const assignLevelsA = (blocks: Block[]): LeveledBlock[] => {
   // level -> そのレベルに置いたブロック群
   const levels: Block[][] = [];
   const result: LeveledBlock[] = [];
@@ -144,18 +146,14 @@ export function assignLevelsA(blocks: Block[]): LeveledBlock[] {
   }
 
   return result;
-}
+};
 
 /**
  * まとめ：RGS -> レベル付きブロック
  */
-export function rgsToLeveledBlocksA(rgs: RGS): LeveledBlock[] {
-  const blocks = rgsToBlocks(rgs);
-  return assignLevelsA(blocks);
-}
+export const rgsToLeveledBlocksA = (rgs: RGS): LeveledBlock[] =>
+  assignLevelsA(rgsToBlocks(rgs));
 
 // --- 使い方例（n=5で52通り生成） ---
-export function generateAllGenjikoPatterns(): { rgs: RGS; blocks: LeveledBlock[] }[] {
-  const all = enumerateRgs(5);
-  return all.map((rgs) => ({ rgs, blocks: rgsToLeveledBlocksA(rgs) }));
-}
+export const generateAllGenjikoPatterns = (): { rgs: RGS; blocks: LeveledBlock[] }[] =>
+  enumerateRgs(5).map((rgs) => ({ rgs, blocks: rgsToLeveledBlocksA(rgs) }));

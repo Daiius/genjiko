@@ -5,31 +5,30 @@ import {
   assertRgs,
   assignLevelsA,
   enumerateRgs,
+  filterMultiBlocks,
   generateAllGenjikoPatterns,
   rgsToBlocks,
   rgsToLeveledBlocksA,
   type Block,
   type LeveledBlock,
   type RGS,
-} from "./genjiko.js";
-import { compose, ruleContainedLower } from "./rules.js";
+} from "./genjiko.ts";
+import { compose, ruleContainedLower } from "./rules.ts";
 
 const N = 5;
 const GRID_WIDTH = 9; // 列 0,2,4,6,8 にポジション配置、奇数列は横線ギャップ
 const STEM_HEIGHT = 2; // 縦線根元の高さ
 
 // ポジション(1-based) → グリッド列(0-based)
-function posToCol(pos: number): number {
-  return (N - pos) * 2;
-}
+const posToCol = (pos: number): number => (N - pos) * 2;
 
 /**
  * 1パターンの ASCII アートを生成する。
  * 返り値: 行の配列（各行は GRID_WIDTH 文字）
  */
-function renderPattern(blocks: LeveledBlock[]): string[] {
+const renderPattern = (blocks: LeveledBlock[]): string[] => {
   // maxLevel: 横線を持つブロック（要素数 > 1）のレベル最大値
-  const multiBlocks = blocks.filter((b) => b.positions.length > 1);
+  const multiBlocks = filterMultiBlocks(blocks);
   const maxLevel = multiBlocks.length > 0 ? Math.max(...multiBlocks.map((b) => b.level)) : 0;
 
   const totalRows = maxLevel + STEM_HEIGHT;
@@ -104,12 +103,12 @@ function renderPattern(blocks: LeveledBlock[]): string[] {
   }
 
   return grid.map((row) => row.join(""));
-}
+};
 
 /**
  * 上下左右の接続状態から Box Drawing 文字を返す
  */
-function boxChar(U: boolean, D: boolean, L: boolean, R: boolean): string {
+const boxChar = (U: boolean, D: boolean, L: boolean, R: boolean): string => {
   const key = (U ? 8 : 0) | (D ? 4 : 0) | (L ? 2 : 0) | (R ? 1 : 0);
   switch (key) {
     // U=0, D=1, L=0, R=1 → ┌
@@ -154,11 +153,20 @@ function boxChar(U: boolean, D: boolean, L: boolean, R: boolean): string {
     default:
       return " ";
   }
-}
+};
 
 // --- 汎用グリッド表示 ---
 
-function printGrid(items: { label: string; blocks: LeveledBlock[] }[], colsPerRow: number) {
+const padToHeight = (lines: string[], targetRows: number) => {
+  while (lines.length < targetRows) {
+    lines.unshift(" ".repeat(GRID_WIDTH));
+  }
+};
+
+const centerLabel = (label: string, width: number): string =>
+  label.padStart(Math.floor((width + label.length) / 2)).padEnd(width);
+
+const printGrid = (items: { label: string; blocks: LeveledBlock[] }[], colsPerRow: number) => {
   const PAD = 2;
 
   for (let start = 0; start < items.length; start += colsPerRow) {
@@ -170,17 +178,12 @@ function printGrid(items: { label: string; blocks: LeveledBlock[] }[], colsPerRo
     // 最大行数を揃える
     const maxRows = Math.max(...rendered.map((r) => r.length));
     for (const lines of rendered) {
-      while (lines.length < maxRows) {
-        lines.unshift(" ".repeat(GRID_WIDTH)); // 上にパディング
-      }
+      padToHeight(lines, maxRows);
     }
 
     // ラベル行
     const labelLine = chunk
-      .map((item) => {
-        const label = item.label;
-        return label.padStart(Math.floor((GRID_WIDTH + label.length) / 2)).padEnd(GRID_WIDTH);
-      })
+      .map((item) => centerLabel(item.label, GRID_WIDTH))
       .join(" ".repeat(PAD));
     console.log(labelLine);
 
@@ -192,36 +195,36 @@ function printGrid(items: { label: string; blocks: LeveledBlock[] }[], colsPerRo
 
     console.log(); // グループ間の空行
   }
-}
+};
 
 // --- data.json 読み込み ---
 
-function loadData(): { name: string; rgs: number[]; levels?: number[] }[] {
+const loadData = (): { name: string; rgs: number[]; levels?: number[] }[] => {
   const raw = fs.readFileSync(new URL("./data.json", import.meta.url), "utf-8");
   return JSON.parse(raw);
-}
+};
 
 // --- サブコマンド ---
 
-function commandDefault() {
+const commandDefault = () => {
   const data = loadData();
   const items = data.map((entry) => ({
     label: entry.name,
     blocks: rgsToLeveledBlocksA(entry.rgs),
   }));
   printGrid(items, 5);
-}
+};
 
-function commandAll() {
+const commandAll = () => {
   const patterns = generateAllGenjikoPatterns();
   const items = patterns.map((p, i) => ({
     label: String(i + 1),
     blocks: p.blocks,
   }));
   printGrid(items, 5);
-}
+};
 
-function commandValidate() {
+const commandValidate = () => {
   const data = loadData();
   const errors: string[] = [];
 
@@ -282,26 +285,26 @@ function commandValidate() {
   // 5. levels チェック
   for (const entry of data) {
     if (!entry.levels) continue;
-    const blocks = rgsToBlocks(entry.rgs);
-    const multiCount = blocks.filter((b) => b.positions.length > 1).length;
-
     if (!Array.isArray(entry.levels)) {
       errors.push(`${entry.name}: levels が配列ではありません`);
       continue;
     }
+
+    const multiCount = filterMultiBlocks(rgsToBlocks(entry.rgs)).length;
     if (entry.levels.length !== multiCount) {
       errors.push(
         `${entry.name}: levels の長さが ${entry.levels.length}（複数要素ブロック数 ${multiCount} であるべき）`,
       );
+      continue;
     }
-    for (let i = 0; i < entry.levels.length; i++) {
-      const v = entry.levels[i];
-      if (!Number.isInteger(v) || v < 1) {
-        errors.push(`${entry.name}: levels[${i}] = ${v}（1以上の整数であるべき）`);
-      }
+
+    const hasInvalid = entry.levels.some((v) => !Number.isInteger(v) || v < 1);
+    if (hasInvalid) {
+      errors.push(`${entry.name}: levels に1未満または非整数の値があります`);
+      continue;
     }
-    // 最小値が1で、使われる値が 1,2,...,max と連続しているか
-    if (entry.levels.length > 0 && entry.levels.every((v) => Number.isInteger(v) && v >= 1)) {
+
+    if (entry.levels.length > 0) {
       const min = Math.min(...entry.levels);
       if (min !== 1) {
         errors.push(`${entry.name}: levels の最小値が ${min}（1であるべき）`);
@@ -332,48 +335,41 @@ function commandValidate() {
     }
     process.exit(1);
   }
-}
+};
 
-function applyLevels(blocks: Block[], levels: number[]): LeveledBlock[] {
-  const multiBlocks = blocks.filter((b) => b.positions.length > 1);
-  return multiBlocks.map((blk, i) => ({ ...blk, level: levels[i] }));
-}
+const applyLevels = (blocks: Block[], levels: number[]): LeveledBlock[] =>
+  filterMultiBlocks(blocks).map((blk, i) => ({ ...blk, level: levels[i] }));
 
-function printComparison(
+const printComparison = (
   name: string,
   rgs: number[],
   algoBlocks: LeveledBlock[],
   tradBlocks: LeveledBlock[],
-) {
+) => {
   const algoLines = renderPattern(algoBlocks);
   const tradLines = renderPattern(tradBlocks);
 
   const maxRows = Math.max(algoLines.length, tradLines.length);
-  while (algoLines.length < maxRows) algoLines.unshift(" ".repeat(GRID_WIDTH));
-  while (tradLines.length < maxRows) tradLines.unshift(" ".repeat(GRID_WIDTH));
+  padToHeight(algoLines, maxRows);
+  padToHeight(tradLines, maxRows);
 
   const GAP = "   ";
   console.log(`  ${name} [${rgs.join(",")}]`);
-
-  const labelAlgo = "算出".padStart(Math.floor((GRID_WIDTH + 4) / 2)).padEnd(GRID_WIDTH);
-  const labelTrad = "伝統".padStart(Math.floor((GRID_WIDTH + 4) / 2)).padEnd(GRID_WIDTH);
-  console.log(labelAlgo + GAP + labelTrad);
+  console.log(centerLabel("算出", GRID_WIDTH) + GAP + centerLabel("伝統", GRID_WIDTH));
 
   for (let r = 0; r < maxRows; r++) {
     console.log(algoLines[r] + GAP + tradLines[r]);
   }
   console.log();
-}
+};
 
-function levelsMatch(a: number[], b: number[]): boolean {
-  return a.length === b.length && a.every((v, i) => v === b[i]);
-}
+const levelsMatch = (a: number[], b: number[]): boolean =>
+  a.length === b.length && a.every((v, i) => v === b[i]);
 
-function getMultiLevels(blocks: LeveledBlock[]): number[] {
-  return blocks.filter((b) => b.positions.length > 1).map((b) => b.level);
-}
+const getMultiLevels = (blocks: LeveledBlock[]): number[] =>
+  filterMultiBlocks(blocks).map((b) => b.level);
 
-function commandCompare() {
+const commandCompare = () => {
   const data = loadData();
   const rules = compose(ruleContainedLower);
 
@@ -404,7 +400,7 @@ function commandCompare() {
 
   console.log(`ベース: ${baseDiff}/${totalCount} パターンが異なります`);
   console.log(`ルール適用後: ${rulesDiff}/${totalCount} パターンが異なります`);
-}
+};
 
 // --- ルーティング ---
 

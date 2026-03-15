@@ -3,25 +3,24 @@
 // 各ルールは LeveledBlock[] を受け取り、level を調整した新しい配列を返す。
 // ルールは compose() で合成でき、適用順序を変えて実験できる。
 
-import type { LeveledBlock } from "./genjiko.js";
+import { filterMultiBlocks, type LeveledBlock } from "./genjiko.ts";
 
 export type LevelRule = (blocks: LeveledBlock[]) => LeveledBlock[];
 
 /**
  * ルールを順番に適用する。
  */
-export function compose(...rules: LevelRule[]): LevelRule {
-  return (blocks) => rules.reduce((bs, rule) => rule(bs), blocks);
-}
+export const compose = (...rules: LevelRule[]): LevelRule =>
+  (blocks) => rules.reduce((bs, rule) => rule(bs), blocks);
 
 /**
  * 包含ルール: ブロック A の区間 [min,max] が B を完全に包含するとき、
- * A の level が B 以上でなければ level を入れ替える。
+ * A の level が B より高くなければ level を入れ替える。
  * （外側の横線が高く、内側が低くなるようにする）
  */
 export const ruleContainedLower: LevelRule = (blocks) => {
   const result = blocks.map((b) => ({ ...b }));
-  const multi = result.filter((b) => b.positions.length > 1);
+  const multi = filterMultiBlocks(result);
   if (multi.length < 2) return result;
 
   // 全ペアについて包含関係をチェックし、違反があれば swap
@@ -36,7 +35,7 @@ export const ruleContainedLower: LevelRule = (blocks) => {
         if (
           outer.min <= inner.min &&
           outer.max >= inner.max &&
-          outer.level <= inner.level
+          outer.level < inner.level
         ) {
           [outer.level, inner.level] = [inner.level, outer.level];
           changed = true;
