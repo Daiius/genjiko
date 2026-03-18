@@ -12,13 +12,14 @@ export type LevelRule = (blocks: LeveledBlock[]) => LeveledBlock[];
 /**
  * ルールを順番に適用する。
  */
-export const compose = (...rules: LevelRule[]): LevelRule =>
-  (blocks) => rules.reduce((bs, rule) => rule(bs), blocks);
+export const compose =
+  (...rules: LevelRule[]): LevelRule =>
+  (blocks) =>
+    rules.reduce((bs, rule) => rule(bs), blocks);
 
 // --- ペア判定ヘルパー ---
 
-const isContained = (a: LeveledBlock, b: LeveledBlock): boolean =>
-  a.min <= b.min && a.max >= b.max;
+const isContained = (a: LeveledBlock, b: LeveledBlock): boolean => a.min <= b.min && a.max >= b.max;
 
 const isCrossing = (a: LeveledBlock, b: LeveledBlock): boolean =>
   !isContained(a, b) && !isContained(b, a) && !(a.max < b.min || b.max < a.min);
@@ -28,31 +29,31 @@ const isCrossing = (a: LeveledBlock, b: LeveledBlock): boolean =>
  * swap ループを実行する汎用ヘルパー。
  * shouldBeLower(a, b) が a を返したら a を低くする、b なら b を低くする、null なら判定不能。
  */
-const makeSwapRule = (
-  shouldBeLower: (a: LeveledBlock, b: LeveledBlock) => LeveledBlock | null,
-): LevelRule => (blocks) => {
-  const result = blocks.map((b) => ({ ...b }));
-  const multi = filterMultiBlocks(result);
-  if (multi.length < 2) return result;
+const makeSwapRule =
+  (shouldBeLower: (a: LeveledBlock, b: LeveledBlock) => LeveledBlock | null): LevelRule =>
+  (blocks) => {
+    const result = blocks.map((b) => ({ ...b }));
+    const multi = filterMultiBlocks(result);
+    if (multi.length < 2) return result;
 
-  let changed = true;
-  while (changed) {
-    changed = false;
-    for (let i = 0; i < multi.length; i++) {
-      for (let j = i + 1; j < multi.length; j++) {
-        const lower = shouldBeLower(multi[i], multi[j]);
-        if (!lower) continue;
-        const higher = lower === multi[i] ? multi[j] : multi[i];
-        if (lower.level > higher.level) {
-          [lower.level, higher.level] = [higher.level, lower.level];
-          changed = true;
+    let changed = true;
+    while (changed) {
+      changed = false;
+      for (let i = 0; i < multi.length; i++) {
+        for (let j = i + 1; j < multi.length; j++) {
+          const lower = shouldBeLower(multi[i], multi[j]);
+          if (!lower) continue;
+          const higher = lower === multi[i] ? multi[j] : multi[i];
+          if (lower.level > higher.level) {
+            [lower.level, higher.level] = [higher.level, lower.level];
+            changed = true;
+          }
         }
       }
     }
-  }
 
-  return result;
-};
+    return result;
+  };
 
 // --- ルール定義 ---
 
@@ -92,11 +93,12 @@ export const ruleCrossingMorePositionsLower: LevelRule = makeSwapRule((a, b) => 
  * 端接触ルール: 交差するペアのうち同 positions 数で、
  * 片方だけが pos N（最後のアイテム、図の左端）を含む場合、そちらを低くする。
  */
-export const ruleCrossingEdgeLower = (n: number): LevelRule => makeSwapRule((a, b) => {
-  if (!isCrossing(a, b)) return null;
-  if (a.positions.length !== b.positions.length) return null;
-  const aEdge = a.positions.includes(n);
-  const bEdge = b.positions.includes(n);
-  if (aEdge === bEdge) return null;
-  return aEdge ? a : b;
-});
+export const ruleCrossingEdgeLower = (n: number): LevelRule =>
+  makeSwapRule((a, b) => {
+    if (!isCrossing(a, b)) return null;
+    if (a.positions.length !== b.positions.length) return null;
+    const aEdge = a.positions.includes(n);
+    const bEdge = b.positions.includes(n);
+    if (aEdge === bEdge) return null;
+    return aEdge ? a : b;
+  });

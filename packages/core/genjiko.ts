@@ -34,7 +34,8 @@ export const assertRgs = (rgs: number[]) => {
   for (let i = 1; i < rgs.length; i++) {
     const ai = rgs[i];
     if (!Number.isInteger(ai) || ai < 1) throw new Error("RGS must be positive integers");
-    if (ai > mx + 1) throw new Error(`RGS constraint violated at i=${i}: ai=${ai} > max+1=${mx + 1}`);
+    if (ai > mx + 1)
+      throw new Error(`RGS constraint violated at i=${i}: ai=${ai} > max+1=${mx + 1}`);
     mx = Math.max(mx, ai);
   }
 };
@@ -121,8 +122,7 @@ export const rgsToBlocks = (rgs: RGS): Block[] => {
  * 方式Aなので、区間 [min,max] が重なる（1点でも共有）なら干渉とみなす。
  * ※ 端点共有を干渉扱いにする/しないは、見た目で変えられるポイント。
  */
-export const intervalsConflict = (a: Block, b: Block): boolean =>
-  !(a.max < b.min || b.max < a.min);
+export const intervalsConflict = (a: Block, b: Block): boolean => !(a.max < b.min || b.max < a.min);
 
 /**
  * ブロックにレベルを割り当てる（方式A：区間グラフの貪欲彩色）。
@@ -162,8 +162,7 @@ export const assignLevelsA = (blocks: Block[]): LeveledBlock[] => {
 /**
  * まとめ：RGS -> レベル付きブロック
  */
-export const rgsToLeveledBlocksA = (rgs: RGS): LeveledBlock[] =>
-  assignLevelsA(rgsToBlocks(rgs));
+export const rgsToLeveledBlocksA = (rgs: RGS): LeveledBlock[] => assignLevelsA(rgsToBlocks(rgs));
 
 // --- 使い方例（n=5で52通り生成） ---
 export const generateAllGenjikoPatterns = (): { rgs: RGS; blocks: LeveledBlock[] }[] =>
