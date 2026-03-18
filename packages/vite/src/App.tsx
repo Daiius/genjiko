@@ -1,8 +1,8 @@
 import data from "core/data.json";
-import GenjikoSvg from "./GenjikoSvg";
+import { GenjikoSvg } from "./GenjikoSvg";
 import "./App.css";
 
-function App() {
+export const App = () => {
   return (
     <section style={{
       display: "flex",
@@ -18,6 +18,4 @@ function App() {
       ))}
     </section>
   );
-}
-
-export default App;
+};

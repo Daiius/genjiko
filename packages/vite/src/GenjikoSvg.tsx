@@ -25,16 +25,16 @@ const TOP_LEVEL_Y = STEM_TOP - NORM_MAX_LEVEL * (STEM_TOP / (NORM_MAX_LEVEL + 1)
 const levelToY = (level: number): number =>
   TOP_LEVEL_Y + (NORM_MAX_LEVEL - level) * LINE_GAP;
 
-function normalizeLevels(lvs: number[]): Map<number, number> {
+const normalizeLevels = (lvs: number[]): Map<number, number> => {
   const sorted = [...new Set(lvs)].sort((a, b) => a - b);
   const map = new Map<number, number>();
   for (let i = 0; i < sorted.length; i++) {
     map.set(sorted[i], NORM_MAX_LEVEL - (sorted.length - 1 - i));
   }
   return map;
-}
+};
 
-function buildLeveledBlocks(rgs: RGS, levels?: number[]): LeveledBlock[] {
+const buildLeveledBlocks = (rgs: RGS, levels?: number[]): LeveledBlock[] => {
   const blocks = rgsToBlocks(rgs);
   if (levels && levels.length > 0) {
     const multi = multiBlocksByLabelOrder(rgs, blocks);
@@ -52,7 +52,7 @@ function buildLeveledBlocks(rgs: RGS, levels?: number[]): LeveledBlock[] {
     ...blk,
     level: blk.positions.length > 1 ? lvMap.get(blk.level)! : 0,
   }));
-}
+};
 
 // rect ヘルパー: fill ベースなのでサブピクセル隙間が出ない
 const vRect = (x: number, top: number, bottom: number) => (
@@ -68,7 +68,7 @@ type Props = {
   size?: number;
 };
 
-export default function GenjikoSvg({ rgs, levels, size = 120 }: Props) {
+export const GenjikoSvg = ({ rgs, levels, size = 120 }: Props) => {
   const leveledBlocks = buildLeveledBlocks(rgs, levels);
   const multiBlocks = filterMultiBlocks(leveledBlocks);
 
@@ -124,4 +124,4 @@ export default function GenjikoSvg({ rgs, levels, size = 120 }: Props) {
       })}
     </svg>
   );
-}
+};
