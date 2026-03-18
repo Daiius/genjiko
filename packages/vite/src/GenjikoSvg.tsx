@@ -1,3 +1,4 @@
+import { clsx } from "clsx";
 import {
   N,
   rgsToBlocks,
@@ -65,10 +66,10 @@ const hRect = (y: number, left: number, right: number) => (
 type Props = {
   rgs: RGS;
   levels?: number[];
-  size?: number;
+  className?: string;
 };
 
-export const GenjikoSvg = ({ rgs, levels, size = 120 }: Props) => {
+export const GenjikoSvg = ({ rgs, levels, className }: Props) => {
   const leveledBlocks = buildLeveledBlocks(rgs, levels);
   const multiBlocks = filterMultiBlocks(leveledBlocks);
 
@@ -93,8 +94,7 @@ export const GenjikoSvg = ({ rgs, levels, size = 120 }: Props) => {
 
   return (
     <svg
-      width={size}
-      height={size}
+      className={clsx(className)}
       viewBox={`0 0 ${SIZE} ${SIZE}`}
       xmlns="http://www.w3.org/2000/svg"
     >

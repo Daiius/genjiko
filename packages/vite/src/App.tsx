@@ -4,16 +4,11 @@ import "./App.css";
 
 export const App = () => {
   return (
-    <section style={{
-      display: "flex",
-      flexWrap: "wrap",
-      gap: "1.5rem",
-      padding: "2rem",
-    }}>
+    <section className="grid grid-cols-4 text-center p-8 gap-8">
       {data.map((entry) => (
-        <figure key={entry.name} style={{ textAlign: "center", margin: 0 }}>
-          <GenjikoSvg rgs={entry.rgs} levels={entry.levels} size={80} />
-          <figcaption style={{ fontSize: "0.75rem" }}>{entry.name}</figcaption>
+        <figure key={entry.name}>
+          <GenjikoSvg rgs={entry.rgs} levels={entry.levels}/>
+          <figcaption className="text-base">{entry.name}</figcaption>
         </figure>
       ))}
     </section>
