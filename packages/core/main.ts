@@ -2,6 +2,7 @@
 
 import * as fs from "fs";
 import {
+  N,
   assertRgs,
   assignLevelsA,
   enumerateRgs,
@@ -14,15 +15,8 @@ import {
   type LeveledBlock,
   type RGS,
 } from "./genjiko.ts";
-import {
-  compose,
-  ruleContainedLower,
-  ruleCrossingWiderSpanLower,
-  ruleCrossingMorePositionsLower,
-  ruleCrossingEdgeLower,
-} from "./rules.ts";
+import { defaultRules } from "./rules.ts";
 
-const N = 5;
 const GRID_WIDTH = 9; // 列 0,2,4,6,8 にポジション配置、奇数列は横線ギャップ
 const STEM_HEIGHT = 2; // 縦線根元の高さ
 
@@ -378,12 +372,7 @@ const getMultiLevels = (rgs: number[], blocks: LeveledBlock[]): number[] =>
 
 const commandCompare = () => {
   const data = loadData();
-  const rules = compose(
-    ruleContainedLower,
-    ruleCrossingWiderSpanLower,
-    ruleCrossingMorePositionsLower,
-    ruleCrossingEdgeLower(N),
-  );
+  const rules = defaultRules;
 
   let baseDiff = 0;
   let rulesDiff = 0;

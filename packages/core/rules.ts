@@ -5,7 +5,7 @@
 // 後に適用されるルールが前のルールの結果を上書きするため、
 // より一般的なルールを先に、より特殊なルールを後に置く。
 
-import { filterMultiBlocks, type LeveledBlock } from "./genjiko.ts";
+import { N, filterMultiBlocks, type LeveledBlock } from "./genjiko.ts";
 
 export type LevelRule = (blocks: LeveledBlock[]) => LeveledBlock[];
 
@@ -102,3 +102,10 @@ export const ruleCrossingEdgeLower = (n: number): LevelRule =>
     if (aEdge === bEdge) return null;
     return aEdge ? a : b;
   });
+
+export const defaultRules: LevelRule = compose(
+  ruleContainedLower,
+  ruleCrossingWiderSpanLower,
+  ruleCrossingMorePositionsLower,
+  ruleCrossingEdgeLower(N),
+);

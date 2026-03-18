@@ -1,6 +1,8 @@
 // genjiko.ts
 // RGS列挙 -> ブロック化 -> レベル割り当て（区間グラフの貪欲彩色）
 
+export const N = 5;
+
 export type RGS = readonly number[]; // 長さ n の配列（ここでは n=5）
 export type Block = {
   // positions は 1..n の位置番号（SVGで縦線の番号にそのまま使う想定）
