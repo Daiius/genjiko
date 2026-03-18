@@ -107,7 +107,7 @@ export default function GenjikoSvg({ rgs, levels, size = 120 }: Props) {
       }
     }
     posTopY[pos] = lowestBlockingLevel > 0
-      ? levelToY(lowestBlockingLevel - 1) - STROKE_WIDTH
+      ? levelToY(lowestBlockingLevel - 1)
       : 0;
   }
 
@@ -125,7 +125,7 @@ export default function GenjikoSvg({ rgs, levels, size = 120 }: Props) {
         return (
           <line
             key={`v-${pos}`}
-            x1={x} y1={posTopY[pos] + HALF_SW}
+            x1={x} y1={posTopY[pos] - (multiBlocks.some((blk) => blk.positions.includes(pos)) ? HALF_SW : STROKE_WIDTH)}
             x2={x} y2={stemBottom}
             stroke="currentColor"
             strokeWidth={STROKE_WIDTH}
@@ -134,7 +134,7 @@ export default function GenjikoSvg({ rgs, levels, size = 120 }: Props) {
       })}
       {/* Horizontal lines */}
       {multiBlocks.map((blk, i) => {
-        const y = levelToY(blk.level);
+        const y = levelToY(blk.level) - HALF_SW;
         const x1 = posToX(blk.max) - HALF_SW;
         const x2 = posToX(blk.min) + HALF_SW;
         return (
