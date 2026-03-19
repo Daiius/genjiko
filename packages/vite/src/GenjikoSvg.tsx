@@ -1,5 +1,5 @@
 import { clsx } from "clsx";
-import { N, filterMultiBlocks, type RGS } from "core/genjiko";
+import { N, filterMultiBlocks, type LeveledBlock, type RGS } from "core/genjiko";
 import { toLeveledBlocks } from "core/rules";
 import {
   SIZE, SW, HSW, STEM_BOTTOM,
@@ -16,11 +16,12 @@ const hRect = (y: number, left: number, right: number) => (
 type Props = {
   rgs: RGS;
   levels?: number[];
+  blocks?: LeveledBlock[];
   className?: string;
 };
 
-export const GenjikoSvg = ({ rgs, levels, className }: Props) => {
-  const leveledBlocks = normalizeForRendering(toLeveledBlocks(rgs, levels));
+export const GenjikoSvg = ({ rgs, levels, blocks, className }: Props) => {
+  const leveledBlocks = blocks ?? normalizeForRendering(toLeveledBlocks(rgs, levels));
   const multiBlocks = filterMultiBlocks(leveledBlocks);
 
   const connectedPositions = new Set<number>();

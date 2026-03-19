@@ -121,3 +121,20 @@ export const toLeveledBlocks = (rgs: RGS, levels?: number[]): LeveledBlock[] => 
   }
   return defaultRules(assignLevelsA(blocks));
 };
+
+/**
+ * 指定されたルールの組み合わせで LeveledBlock[] を計算する。
+ * ルールが空なら assignLevelsA の結果をそのまま返す。
+ */
+export const toLeveledBlocksWithRules = (rgs: RGS, rules: LevelRule[]): LeveledBlock[] => {
+  const blocks = rgsToBlocks(rgs);
+  const leveled = assignLevelsA(blocks);
+  return rules.length > 0 ? compose(...rules)(leveled) : leveled;
+};
+
+export const ruleRegistry = [
+  { id: "contained", label: "包含ルール", description: "外側を高く、内側を低く", rule: ruleContainedLower },
+  { id: "wider-span", label: "交差 span ルール", description: "span が広い方を低く", rule: ruleCrossingWiderSpanLower },
+  { id: "more-positions", label: "交差 positions ルール", description: "縦線が多い方を低く", rule: ruleCrossingMorePositionsLower },
+  { id: "edge", label: "端接触ルール", description: "端に触れる方を低く", rule: ruleCrossingEdgeLower(N) },
+] as const;
