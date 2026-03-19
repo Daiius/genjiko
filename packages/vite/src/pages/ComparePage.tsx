@@ -22,6 +22,7 @@ const blocksMatch = (a: LeveledBlock[], b: LeveledBlock[]): boolean => {
 export const ComparePage = () => {
   const [selectedRuleIds, setSelectedRuleIds] = useState<Set<string>>(new Set());
   const [displayMode, setDisplayMode] = useState<DisplayMode>("side-by-side");
+  const [groupByMatch, setGroupByMatch] = useState(true);
 
   const selectedRules = ruleRegistry.filter((r) => selectedRuleIds.has(r.id)).map((r) => r.rule) as LevelRule[];
 
@@ -42,77 +43,108 @@ export const ComparePage = () => {
   });
 
   const matchCount = results.filter((r) => r.match).length;
+  const displayResults = groupByMatch
+    ? [...results].sort((a, b) => Number(a.match) - Number(b.match))
+    : results;
 
   return (
-    <div className="p-8">
+    <div className="flex flex-col gap-8 p-8">
       {/* ルール選択パネル */}
-      <div className="card bg-base-200 p-6 mb-8">
-        <h2 className="card-title mb-4">ルール選択</h2>
-        <div className="flex flex-wrap gap-4 mb-4">
-          {ruleRegistry.map((r) => (
-            <label key={r.id} className="label cursor-pointer gap-2">
+      <div className="card bg-base-200">
+        <div className="card-body">
+          <h2 className="card-title">
+            ルール選択
+            <div className="badge badge-lg ml-auto">
+              {results.every(r => r.match) ? (
+                <span className="text-success font-bold">全一致!</span>
+              ) : (
+                <span>{matchCount} / {results.length} パターン一致</span>
+              )}
+            </div>
+          </h2>
+          <ul className="list">
+            {ruleRegistry.map((r) => (
+              <li key={r.id} className="list-row">
+                <label className="label cursor-pointer gap-2">
+                  <input
+                    type="checkbox"
+                    className="checkbox"
+                    checked={selectedRuleIds.has(r.id)}
+                    onChange={() => toggleRule(r.id)}
+                  />
+                  <span className="label-text">
+                    <span className="font-bold">{r.label}</span>
+                    <span className="text-xs opacity-60 ml-1 text-wrap">{r.description}</span>
+                  </span>
+                </label>
+              </li>
+            ))}
+          </ul>
+
+          {/* 表示方法選択, パターン一致数表示 */}
+          <h2 className="card-title">表示オプション</h2>
+          <div className="flex flex-wrap gap-6 pl-4">
+            <div className="join">
               <input
-                type="checkbox"
-                className="checkbox"
-                checked={selectedRuleIds.has(r.id)}
-                onChange={() => toggleRule(r.id)}
+                type="radio"
+                name="display-mode"
+                className="join-item btn btn-sm btn-info btn-outline"
+                aria-label="並べて表示"
+                checked={displayMode === "side-by-side"}
+                onChange={() => setDisplayMode("side-by-side")}
               />
-              <span className="label-text">
-                <span className="font-bold">{r.label}</span>
-                <span className="text-xs opacity-60 ml-1">{r.description}</span>
-              </span>
-            </label>
-          ))}
-        </div>
+              <input
+                type="radio"
+                name="display-mode"
+                className="join-item btn btn-sm btn-info btn-outline"
+                aria-label="重ねて表示"
+                checked={displayMode === "overlay"}
+                onChange={() => setDisplayMode("overlay")}
+              />
+            </div>
 
-        {/* 表示方法選択, パターン一致数表示 */}
-        <div className="flex items-center gap-4">
-          <div className="join">
-            <input
-              type="radio"
-              name="display-mode"
-              className="join-item btn btn-info btn-outline"
-              aria-label="並べて表示"
-              checked={displayMode === "side-by-side"}
-              onChange={() => setDisplayMode("side-by-side")}
-            />
-            <input
-              type="radio"
-              name="display-mode"
-              className="join-item btn btn-info btn-outline"
-              aria-label="重ねて表示"
-              checked={displayMode === "overlay"}
-              onChange={() => setDisplayMode("overlay")}
-            />
+            <div className="join">
+              <input
+                type="radio"
+                name="display-group-mode"
+                className="join-item btn btn-sm btn-info btn-outline"
+                aria-label="不一致を先に表示"
+                checked={groupByMatch}
+                onChange={() => setGroupByMatch(true)}
+              />
+              <input
+                type="radio"
+                name="display-group-mode"
+                className="join-item btn btn-sm btn-info btn-outline"
+                aria-label="物語の順番に表示"
+                checked={!groupByMatch}
+                onChange={() => setGroupByMatch(false)}
+              />
+            </div>
           </div>
 
-          <div className="badge badge-lg">
-            {matchCount === 52 ? (
-              <span className="text-success font-bold">全一致!</span>
-            ) : (
-              <span>{matchCount}/52 パターン一致</span>
-            )}
-          </div>
         </div>
       </div>
 
       {/* 一致比較 */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-6 md:gap-8">
-        {results.map((r) => (
+        {displayResults.map((r) => (
           <div
             key={r.name}
-            className={clsx("text-center p-2 rounded-lg border border-primary-content/20", !r.match && "bg-error/50")}
+            className={clsx(
+              "text-center p-4 rounded-lg border",
+              r.match ? "border-info/10 bg-info/5" : "border-error/20 bg-error/10"
+            )}
           >
             {displayMode === "side-by-side" ? (
               <div className="flex gap-4 justify-evenly">
-                <GenjikoSvg rgs={r.rgs} blocks={r.userResult} className="w-16" />
-                <GenjikoSvg rgs={r.rgs} blocks={r.traditional} className="w-16" />
+                <GenjikoSvg rgs={r.rgs} blocks={r.userResult} />
+                <GenjikoSvg rgs={r.rgs} blocks={r.traditional} className="text-success"/>
               </div>
             ) : (
               <GenjikoOverlay
                 userBlocks={r.userResult}
                 traditionalBlocks={r.traditional}
-                className="w-24 mx-auto"
               />
             )}
             <p className="text-sm mt-1">{r.name}</p>
