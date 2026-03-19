@@ -5,7 +5,7 @@
 // 後に適用されるルールが前のルールの結果を上書きするため、
 // より一般的なルールを先に、より特殊なルールを後に置く。
 
-import { N, filterMultiBlocks, type LeveledBlock } from "./genjiko.ts";
+import { N, applyLevels, assignLevelsA, filterMultiBlocks, rgsToBlocks, type LeveledBlock, type RGS } from "./genjiko.ts";
 
 export type LevelRule = (blocks: LeveledBlock[]) => LeveledBlock[];
 
@@ -109,3 +109,15 @@ export const defaultRules: LevelRule = compose(
   ruleCrossingMorePositionsLower,
   ruleCrossingEdgeLower(N),
 );
+
+/**
+ * RGS + オプションの levels から LeveledBlock[] を返す単一エントリポイント。
+ * levels が指定されればそれを適用、なければアルゴリズム + defaultRules で計算。
+ */
+export const toLeveledBlocks = (rgs: RGS, levels?: number[]): LeveledBlock[] => {
+  const blocks = rgsToBlocks(rgs);
+  if (levels && levels.length > 0) {
+    return applyLevels(rgs, blocks, levels);
+  }
+  return defaultRules(assignLevelsA(blocks));
+};

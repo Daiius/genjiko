@@ -1,56 +1,11 @@
 import { clsx } from "clsx";
+import { N, filterMultiBlocks, type RGS } from "core/genjiko";
+import { toLeveledBlocks } from "core/rules";
 import {
-  N,
-  applyLevels,
-  rgsToBlocks,
-  assignLevelsA,
-  filterMultiBlocks,
-  type LeveledBlock,
-  type RGS,
-} from "core/genjiko";
-import { defaultRules } from "core/rules";
+  SIZE, SW, HSW, STEM_BOTTOM,
+  posToX, levelToY, normalizeForRendering, singletonTopY,
+} from "./lib/layout";
 
-const SIZE = 9;
-const SW = 0.6; // 線幅
-const HSW = SW / 2;
-const LINE_GAP = 2; // 縦線同士の間隔 = 横線同士の間隔
-const NORM_MAX_LEVEL = 5;
-
-// position (1-based) → SVG x 座標 (線の中心、+0.5 で線幅の中央に配置)
-const posToX = (pos: number): number => (N - pos) * 2 + 0.5;
-
-// レイアウト定数
-const STEM_BOTTOM = SIZE;
-const STEM_TOP = SIZE - 2;
-const TOP_LEVEL_Y = STEM_TOP - NORM_MAX_LEVEL * (STEM_TOP / (NORM_MAX_LEVEL + 1)) - SW;
-const levelToY = (level: number): number =>
-  TOP_LEVEL_Y + (NORM_MAX_LEVEL - level) * LINE_GAP;
-
-const normalizeLevels = (lvs: number[]): Map<number, number> => {
-  const sorted = [...new Set(lvs)].sort((a, b) => a - b);
-  const map = new Map<number, number>();
-  for (let i = 0; i < sorted.length; i++) {
-    map.set(sorted[i], NORM_MAX_LEVEL - (sorted.length - 1 - i));
-  }
-  return map;
-};
-
-const buildLeveledBlocks = (rgs: RGS, levels?: number[]): LeveledBlock[] => {
-  const blocks = rgsToBlocks(rgs);
-  const leveled = levels && levels.length > 0
-    ? applyLevels(rgs, blocks, levels)
-    : defaultRules(assignLevelsA(blocks));
-  // 正規化 (描画固有: NORM_MAX_LEVEL にリマップ)
-  const multi = filterMultiBlocks(leveled);
-  if (multi.length === 0) return leveled;
-  const lvMap = normalizeLevels(multi.map((b) => b.level));
-  return leveled.map((blk) => ({
-    ...blk,
-    level: blk.positions.length > 1 ? lvMap.get(blk.level)! : 0,
-  }));
-};
-
-// rect ヘルパー: fill ベースなのでサブピクセル隙間が出ない
 const vRect = (x: number, top: number, bottom: number) => (
   <rect x={x - HSW} y={top} width={SW} height={bottom - top} />
 );
@@ -65,27 +20,13 @@ type Props = {
 };
 
 export const GenjikoSvg = ({ rgs, levels, className }: Props) => {
-  const leveledBlocks = buildLeveledBlocks(rgs, levels);
+  const leveledBlocks = normalizeForRendering(toLeveledBlocks(rgs, levels));
   const multiBlocks = filterMultiBlocks(leveledBlocks);
 
-  // グループに属する position の集合
   const connectedPositions = new Set<number>();
   for (const blk of multiBlocks) {
     for (const pos of blk.positions) connectedPositions.add(pos);
   }
-
-  // シングルトンの上端 y: ブロッキングする横線の 1 レベル下に揃える
-  const singletonTopY = (pos: number): number => {
-    let lowestBlockingLevel = -1;
-    for (const blk of multiBlocks) {
-      if (blk.min <= pos && pos <= blk.max && !connectedPositions.has(pos)) {
-        if (lowestBlockingLevel < 0 || blk.level < lowestBlockingLevel) {
-          lowestBlockingLevel = blk.level;
-        }
-      }
-    }
-    return lowestBlockingLevel > 0 ? levelToY(lowestBlockingLevel - 1) - SW : 0;
-  };
 
   return (
     <svg
@@ -93,7 +34,6 @@ export const GenjikoSvg = ({ rgs, levels, className }: Props) => {
       viewBox={`0 0 ${SIZE} ${SIZE}`}
       xmlns="http://www.w3.org/2000/svg"
     >
-      {/* グループ: 横線 + 関連縦線を rect で union */}
       {multiBlocks.map((blk, i) => {
         const hY = levelToY(blk.level) - HSW;
         const left = posToX(blk.max) - HSW;
@@ -107,13 +47,12 @@ export const GenjikoSvg = ({ rgs, levels, className }: Props) => {
           </g>
         );
       })}
-      {/* シングルトン */}
       {Array.from({ length: N }, (_, i) => {
         const pos = i + 1;
         if (connectedPositions.has(pos)) return null;
         return (
           <g key={`s-${pos}`} fill="currentColor">
-            {vRect(posToX(pos), singletonTopY(pos), STEM_BOTTOM)}
+            {vRect(posToX(pos), singletonTopY(pos, multiBlocks, connectedPositions), STEM_BOTTOM)}
           </g>
         );
       })}
