@@ -166,6 +166,18 @@ export const assignLevelsA = (blocks: Block[]): LeveledBlock[] => {
  */
 export const rgsToLeveledBlocksA = (rgs: RGS): LeveledBlock[] => assignLevelsA(rgsToBlocks(rgs));
 
+/**
+ * data.json の levels 配列を適用して LeveledBlock[] を返す。
+ * levels は multiBlocksByLabelOrder の順に対応する。
+ */
+export const applyLevels = (rgs: RGS, blocks: Block[], levels: number[]): LeveledBlock[] => {
+  const multi = multiBlocksByLabelOrder(rgs, blocks);
+  return blocks.map((blk) => {
+    const idx = multi.indexOf(blk);
+    return { ...blk, level: idx >= 0 ? levels[idx] : 0 };
+  });
+};
+
 // --- 使い方例（n=5で52通り生成） ---
 export const generateAllGenjikoPatterns = (): { rgs: RGS; blocks: LeveledBlock[] }[] =>
   enumerateRgs(5).map((rgs) => ({ rgs, blocks: rgsToLeveledBlocksA(rgs) }));

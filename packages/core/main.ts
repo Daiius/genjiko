@@ -3,6 +3,7 @@
 import * as fs from "fs";
 import {
   N,
+  applyLevels,
   assertRgs,
   assignLevelsA,
   enumerateRgs,
@@ -338,8 +339,6 @@ const commandValidate = () => {
   }
 };
 
-const applyLevels = (rgs: number[], blocks: Block[], levels: number[]): LeveledBlock[] =>
-  multiBlocksByLabelOrder(rgs, blocks).map((blk, i) => ({ ...blk, level: levels[i] }));
 
 const printComparison = (
   name: string,

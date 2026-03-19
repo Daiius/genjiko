@@ -1,10 +1,10 @@
 import { clsx } from "clsx";
 import {
   N,
+  applyLevels,
   rgsToBlocks,
   assignLevelsA,
   filterMultiBlocks,
-  multiBlocksByLabelOrder,
   type LeveledBlock,
   type RGS,
 } from "core/genjiko";
@@ -37,15 +37,10 @@ const normalizeLevels = (lvs: number[]): Map<number, number> => {
 
 const buildLeveledBlocks = (rgs: RGS, levels?: number[]): LeveledBlock[] => {
   const blocks = rgsToBlocks(rgs);
-  if (levels && levels.length > 0) {
-    const multi = multiBlocksByLabelOrder(rgs, blocks);
-    const lvMap = normalizeLevels(levels);
-    return blocks.map((blk) => {
-      const idx = multi.indexOf(blk);
-      return { ...blk, level: idx >= 0 ? lvMap.get(levels[idx])! : 0 };
-    });
-  }
-  const leveled = defaultRules(assignLevelsA(blocks));
+  const leveled = levels && levels.length > 0
+    ? applyLevels(rgs, blocks, levels)
+    : defaultRules(assignLevelsA(blocks));
+  // 正規化 (描画固有: NORM_MAX_LEVEL にリマップ)
   const multi = filterMultiBlocks(leveled);
   if (multi.length === 0) return leveled;
   const lvMap = normalizeLevels(multi.map((b) => b.level));
