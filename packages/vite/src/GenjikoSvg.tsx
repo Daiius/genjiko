@@ -42,9 +42,9 @@ export const GenjikoSvg = ({ rgs, levels, blocks, className }: Props) => {
         return (
           <g key={`g-${i}`} fill="currentColor">
             {hRect(hY, left, right)}
-            {blk.positions.map((pos) =>
-              vRect(posToX(pos), levelToY(blk.level) - HSW, STEM_BOTTOM),
-            )}
+            {blk.positions.map((pos) => (
+              <rect key={pos} x={posToX(pos) - HSW} y={levelToY(blk.level) - HSW} width={SW} height={STEM_BOTTOM - (levelToY(blk.level) - HSW)} />
+            ))}
           </g>
         );
       })}

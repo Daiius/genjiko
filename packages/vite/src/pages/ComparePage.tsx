@@ -1,4 +1,5 @@
-import { useState, useMemo } from "react";
+import { useState } from "react";
+import { clsx } from "clsx";
 import data from "core/data.json";
 import { filterMultiBlocks, type LeveledBlock } from "core/genjiko";
 import { toLeveledBlocks, toLeveledBlocksWithRules, ruleRegistry, type LevelRule } from "core/rules";
@@ -22,10 +23,7 @@ export const ComparePage = () => {
   const [selectedRuleIds, setSelectedRuleIds] = useState<Set<string>>(new Set());
   const [displayMode, setDisplayMode] = useState<DisplayMode>("side-by-side");
 
-  const selectedRules = useMemo(
-    () => ruleRegistry.filter((r) => selectedRuleIds.has(r.id)).map((r) => r.rule) as LevelRule[],
-    [selectedRuleIds],
-  );
+  const selectedRules = ruleRegistry.filter((r) => selectedRuleIds.has(r.id)).map((r) => r.rule) as LevelRule[];
 
   const toggleRule = (id: string) => {
     setSelectedRuleIds((prev) => {
@@ -36,19 +34,18 @@ export const ComparePage = () => {
     });
   };
 
-  const results = useMemo(() => {
-    return data.map((entry) => {
-      const traditional = normalizeForRendering(toLeveledBlocks(entry.rgs, entry.levels));
-      const userResult = normalizeForRendering(toLeveledBlocksWithRules(entry.rgs, selectedRules));
-      const match = blocksMatch(traditional, userResult);
-      return { ...entry, traditional, userResult, match };
-    });
-  }, [selectedRules]);
+  const results = data.map((entry) => {
+    const traditional = normalizeForRendering(toLeveledBlocks(entry.rgs, entry.levels));
+    const userResult = normalizeForRendering(toLeveledBlocksWithRules(entry.rgs, selectedRules));
+    const match = blocksMatch(traditional, userResult);
+    return { ...entry, traditional, userResult, match };
+  });
 
   const matchCount = results.filter((r) => r.match).length;
 
   return (
     <div className="p-8">
+      {/* ルール選択パネル */}
       <div className="card bg-base-200 p-6 mb-8">
         <h2 className="card-title mb-4">ルール選択</h2>
         <div className="flex flex-wrap gap-4 mb-4">
@@ -68,22 +65,25 @@ export const ComparePage = () => {
           ))}
         </div>
 
+        {/* 表示方法選択, パターン一致数表示 */}
         <div className="flex items-center gap-4">
-          <div role="tablist" className="tabs tabs-boxed">
-            <button
-              role="tab"
-              className={`tab ${displayMode === "side-by-side" ? "tab-active" : ""}`}
-              onClick={() => setDisplayMode("side-by-side")}
-            >
-              並べて表示
-            </button>
-            <button
-              role="tab"
-              className={`tab ${displayMode === "overlay" ? "tab-active" : ""}`}
-              onClick={() => setDisplayMode("overlay")}
-            >
-              重ねて表示
-            </button>
+          <div className="join">
+            <input
+              type="radio"
+              name="display-mode"
+              className="join-item btn btn-outline"
+              aria-label="並べて表示"
+              checked={displayMode === "side-by-side"}
+              onChange={() => setDisplayMode("side-by-side")}
+            />
+            <input
+              type="radio"
+              name="display-mode"
+              className="join-item btn btn-outline"
+              aria-label="重ねて表示"
+              checked={displayMode === "overlay"}
+              onChange={() => setDisplayMode("overlay")}
+            />
           </div>
 
           <div className="badge badge-lg">
@@ -96,14 +96,15 @@ export const ComparePage = () => {
         </div>
       </div>
 
+      {/* 一致比較 */}
       <div className="grid grid-cols-4 gap-6 md:gap-8">
         {results.map((r) => (
           <div
             key={r.name}
-            className={`text-center p-2 rounded-lg ${r.match ? "" : "bg-error/10"}`}
+            className={clsx("text-center p-2 rounded-lg", !r.match && "bg-error/50")}
           >
             {displayMode === "side-by-side" ? (
-              <div className="flex gap-2 justify-center">
+              <div className="flex gap-2 justify-evenly">
                 <GenjikoSvg rgs={r.rgs} blocks={r.userResult} className="w-16" />
                 <GenjikoSvg rgs={r.rgs} blocks={r.traditional} className="w-16" />
               </div>

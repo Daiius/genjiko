@@ -79,3 +79,5 @@ These commands map to their corresponding tools. For example, `vp dev --port 300
 
 - arrow function を使用する（`function` 宣言ではなく `const foo = () => {}`）
 - named export を使用する（`export default` ではなく `export const Foo = ...`）
+- `useMemo`, `useCallback`, `React.memo` など手動メモ化を使用しない（React Compiler に最適化を任せる）
+- className の条件分岐には `clsx` を使用する（テンプレートリテラルでの条件分岐は避ける）
