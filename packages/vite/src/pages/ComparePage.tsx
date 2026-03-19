@@ -71,7 +71,7 @@ export const ComparePage = () => {
             <input
               type="radio"
               name="display-mode"
-              className="join-item btn btn-outline"
+              className="join-item btn btn-info btn-outline"
               aria-label="並べて表示"
               checked={displayMode === "side-by-side"}
               onChange={() => setDisplayMode("side-by-side")}
@@ -79,7 +79,7 @@ export const ComparePage = () => {
             <input
               type="radio"
               name="display-mode"
-              className="join-item btn btn-outline"
+              className="join-item btn btn-info btn-outline"
               aria-label="重ねて表示"
               checked={displayMode === "overlay"}
               onChange={() => setDisplayMode("overlay")}
@@ -97,14 +97,14 @@ export const ComparePage = () => {
       </div>
 
       {/* 一致比較 */}
-      <div className="grid grid-cols-4 gap-6 md:gap-8">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-6 md:gap-8">
         {results.map((r) => (
           <div
             key={r.name}
-            className={clsx("text-center p-2 rounded-lg", !r.match && "bg-error/50")}
+            className={clsx("text-center p-2 rounded-lg border border-primary-content/20", !r.match && "bg-error/50")}
           >
             {displayMode === "side-by-side" ? (
-              <div className="flex gap-2 justify-evenly">
+              <div className="flex gap-4 justify-evenly">
                 <GenjikoSvg rgs={r.rgs} blocks={r.userResult} className="w-16" />
                 <GenjikoSvg rgs={r.rgs} blocks={r.traditional} className="w-16" />
               </div>
