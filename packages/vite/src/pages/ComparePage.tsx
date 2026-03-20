@@ -63,7 +63,13 @@ export const ComparePage = () => {
             </div>
           </h2>
           {/* list-row の checkbox と同じ左側余白がほしいので pl-4 で調整 */}
-          <p className="pl-4 text-base-content/75">源氏構図を正しく生成するルールセットを選択してみましょう。</p>
+          <p className="pl-4 text-base-content/75">
+            論理パズル・数学的な観点からも源氏香図に親しんでみましょう。
+          </p>
+          {/* list-row の checkbox と同じ左側余白がほしいので pl-4 で調整 */}
+          <p className="pl-4 text-base-content/75">
+            源氏構図を正しく生成するルールセットを選択してみましょう。
+          </p>
           <ul className="list">
             {ruleRegistry.map((r) => (
               <li key={r.id} className="list-row">
@@ -74,11 +80,11 @@ export const ComparePage = () => {
                     checked={selectedRuleIds.has(r.id)}
                     onChange={() => toggleRule(r.id)}
                   />
-                  <span className="label-text">
-                    <span className="font-bold">{r.label}</span>
-                    <span className="text-xs opacity-60 ml-1 text-wrap">{r.description}</span>
-                  </span>
                 </label>
+                <span className="flex items-center">
+                  <span className="font-bold">{r.label}</span>
+                  <span className="text-xs opacity-60 ml-1 text-wrap">{r.description}</span>
+                </span>
               </li>
             ))}
           </ul>
@@ -91,7 +97,7 @@ export const ComparePage = () => {
               <input
                 type="radio"
                 name="display-mode"
-                className="join-item btn btn-sm btn-info btn-outline"
+                className="join-item btn btn-sm btn-info btn-soft"
                 aria-label="並べて表示"
                 checked={displayMode === "side-by-side"}
                 onChange={() => setDisplayMode("side-by-side")}
@@ -99,7 +105,7 @@ export const ComparePage = () => {
               <input
                 type="radio"
                 name="display-mode"
-                className="join-item btn btn-sm btn-info btn-outline"
+                className="join-item btn btn-sm btn-info btn-soft"
                 aria-label="重ねて表示"
                 checked={displayMode === "overlay"}
                 onChange={() => setDisplayMode("overlay")}
@@ -110,7 +116,7 @@ export const ComparePage = () => {
               <input
                 type="radio"
                 name="display-group-mode"
-                className="join-item btn btn-sm btn-info btn-outline"
+                className="join-item btn btn-sm btn-info btn-soft"
                 aria-label="不一致を先に表示"
                 checked={groupByMatch}
                 onChange={() => setGroupByMatch(true)}
@@ -118,7 +124,7 @@ export const ComparePage = () => {
               <input
                 type="radio"
                 name="display-group-mode"
-                className="join-item btn btn-sm btn-info btn-outline"
+                className="join-item btn btn-sm btn-info btn-soft"
                 aria-label="物語の順番に表示"
                 checked={!groupByMatch}
                 onChange={() => setGroupByMatch(false)}
@@ -130,19 +136,30 @@ export const ComparePage = () => {
       </div>
 
       {/* 一致比較 */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-6 md:gap-8">
+      <div className={clsx(
+        "grid",
+        displayMode === "side-by-side"
+          ? "grid-cols-2 md:grid-cols-4 gap-6 md:gap-8"
+          : "grid-cols-4 md:grid-cols-8 gap-6 md:gap-8"
+      )}>
         {displayResults.map((r) => (
           <div
             key={r.name}
             className={clsx(
-              "text-center p-4 rounded-lg border",
+              "flex flex-col gap-2 text-center p-6 pb-4 rounded-lg border",
               r.match ? "border-info/10 bg-info/5" : "border-error/20 bg-error/10"
             )}
           >
             {displayMode === "side-by-side" ? (
               <div className="flex gap-4 justify-evenly">
-                <GenjikoSvg rgs={r.rgs} blocks={r.userResult} />
-                <GenjikoSvg rgs={r.rgs} blocks={r.traditional} className="text-success"/>
+                <GenjikoSvg 
+                  className={clsx(
+                    r.match ? "text-info" : "text-error"
+                  )}
+                  rgs={r.rgs} 
+                  blocks={r.userResult} 
+                />
+                <GenjikoSvg rgs={r.rgs} blocks={r.traditional} />
               </div>
             ) : (
               <GenjikoOverlay
@@ -150,7 +167,7 @@ export const ComparePage = () => {
                 traditionalBlocks={r.traditional}
               />
             )}
-            <p className="text-sm mt-1">{r.name}</p>
+            <p className="text-sm">{r.name}</p>
           </div>
         ))}
       </div>
