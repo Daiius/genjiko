@@ -1,10 +1,13 @@
 import { Link, Outlet } from "@tanstack/react-router";
+import { GenjikoLogo } from "./GenjikoLogo";
 
 export const Layout = () => (
   <div className="min-h-screen">
     <nav className="navbar bg-base-200">
       <div className="flex-1">
-        <Link to="/" className="btn btn-ghost text-xl">源氏香図</Link>
+        <Link to="/" className="btn btn-ghost">
+          <GenjikoLogo  className="h-8"/>
+        </Link>
       </div>
       <div className="flex-none">
         <ul className="menu menu-horizontal px-1">

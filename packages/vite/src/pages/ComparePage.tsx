@@ -62,6 +62,8 @@ export const ComparePage = () => {
               )}
             </div>
           </h2>
+          {/* list-row の checkbox と同じ左側余白がほしいので pl-4 で調整 */}
+          <p className="pl-4 text-base-content/75">源氏構図を正しく生成するルールセットを選択してみましょう。</p>
           <ul className="list">
             {ruleRegistry.map((r) => (
               <li key={r.id} className="list-row">
@@ -83,6 +85,7 @@ export const ComparePage = () => {
 
           {/* 表示方法選択, パターン一致数表示 */}
           <h2 className="card-title">表示オプション</h2>
+          {/* list-row の checkbox と同じ左側余白がほしいので pl-4 で調整 */}
           <div className="flex flex-wrap gap-6 pl-4">
             <div className="join">
               <input
