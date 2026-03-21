@@ -2,6 +2,8 @@
 
 import * as fs from "fs";
 import {
+  N,
+  applyLevels,
   assertRgs,
   assignLevelsA,
   enumerateRgs,
@@ -14,9 +16,8 @@ import {
   type LeveledBlock,
   type RGS,
 } from "./genjiko.ts";
-import { compose, ruleContainedLower, ruleCrossingWiderSpanLower, ruleCrossingMorePositionsLower, ruleCrossingEdgeLower } from "./rules.ts";
+import { defaultRules } from "./rules.ts";
 
-const N = 5;
 const GRID_WIDTH = 9; // 列 0,2,4,6,8 にポジション配置、奇数列は横線ギャップ
 const STEM_HEIGHT = 2; // 縦線根元の高さ
 
@@ -314,7 +315,9 @@ const commandValidate = () => {
       const used = new Set(entry.levels);
       for (let v = 1; v <= max; v++) {
         if (!used.has(v)) {
-          errors.push(`${entry.name}: levels に ${v} が無く飛びがあります（使用値: ${[...used].sort().join(",")}）`);
+          errors.push(
+            `${entry.name}: levels に ${v} が無く飛びがあります（使用値: ${[...used].sort().join(",")}）`,
+          );
           break;
         }
       }
@@ -325,9 +328,7 @@ const commandValidate = () => {
   if (errors.length === 0) {
     const levelsCount = data.filter((e) => e.levels).length;
     const levelsOk = levelsCount === 52 ? "全件正常" : `${levelsCount}/52件`;
-    console.log(
-      `OK: data.json は正常です（52件、重複なし、全パターン網羅、levels ${levelsOk}）`,
-    );
+    console.log(`OK: data.json は正常です（52件、重複なし、全パターン網羅、levels ${levelsOk}）`);
     process.exit(0);
   } else {
     console.error("data.json に問題があります:");
@@ -338,8 +339,6 @@ const commandValidate = () => {
   }
 };
 
-const applyLevels = (rgs: number[], blocks: Block[], levels: number[]): LeveledBlock[] =>
-  multiBlocksByLabelOrder(rgs, blocks).map((blk, i) => ({ ...blk, level: levels[i] }));
 
 const printComparison = (
   name: string,
@@ -372,7 +371,7 @@ const getMultiLevels = (rgs: number[], blocks: LeveledBlock[]): number[] =>
 
 const commandCompare = () => {
   const data = loadData();
-  const rules = compose(ruleContainedLower, ruleCrossingWiderSpanLower, ruleCrossingMorePositionsLower, ruleCrossingEdgeLower(N));
+  const rules = defaultRules;
 
   let baseDiff = 0;
   let rulesDiff = 0;
