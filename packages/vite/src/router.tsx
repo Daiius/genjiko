@@ -2,6 +2,7 @@ import { createRouter, createRootRoute, createRoute } from "@tanstack/react-rout
 import { Layout } from "./components/Layout";
 import { IndexPage } from "./pages/IndexPage";
 import { ComparePage } from "./pages/ComparePage";
+import { DesignPage } from "./pages/DesignPage";
 
 const rootRoute = createRootRoute({ component: Layout });
 
@@ -17,7 +18,13 @@ const compareRoute = createRoute({
   component: ComparePage,
 });
 
-const routeTree = rootRoute.addChildren([indexRoute, compareRoute]);
+const designRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/design",
+  component: DesignPage,
+});
+
+const routeTree = rootRoute.addChildren([indexRoute, compareRoute, designRoute]);
 
 export const router = createRouter({ routeTree });
 

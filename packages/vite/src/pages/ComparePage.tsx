@@ -2,7 +2,12 @@ import { useState } from "react";
 import { clsx } from "clsx";
 import data from "core/data.json";
 import { filterMultiBlocks, type LeveledBlock } from "core/genjiko";
-import { toLeveledBlocks, toLeveledBlocksWithRules, ruleRegistry, type LevelRule } from "core/rules";
+import {
+  toLeveledBlocks,
+  toLeveledBlocksWithRules,
+  ruleRegistry,
+  type LevelRule,
+} from "core/rules";
 import { normalizeForRendering } from "../lib/layout";
 import { GenjikoSvg } from "../GenjikoSvg";
 import { GenjikoOverlay } from "../components/GenjikoOverlay";
@@ -24,7 +29,9 @@ export const ComparePage = () => {
   const [displayMode, setDisplayMode] = useState<DisplayMode>("side-by-side");
   const [groupByMatch, setGroupByMatch] = useState(true);
 
-  const selectedRules = ruleRegistry.filter((r) => selectedRuleIds.has(r.id)).map((r) => r.rule) as LevelRule[];
+  const selectedRules = ruleRegistry
+    .filter((r) => selectedRuleIds.has(r.id))
+    .map((r) => r.rule) as LevelRule[];
 
   const toggleRule = (id: string) => {
     setSelectedRuleIds((prev) => {
@@ -55,10 +62,12 @@ export const ComparePage = () => {
           <h2 className="card-title">
             ルール選択
             <div className="badge badge-lg ml-auto">
-              {results.every(r => r.match) ? (
+              {results.every((r) => r.match) ? (
                 <span className="text-success font-bold">全一致!</span>
               ) : (
-                <span>{matchCount} / {results.length} パターン一致</span>
+                <span>
+                  {matchCount} / {results.length} パターン一致
+                </span>
               )}
             </div>
           </h2>
@@ -131,41 +140,37 @@ export const ComparePage = () => {
               />
             </div>
           </div>
-
         </div>
       </div>
 
       {/* 一致比較 */}
-      <div className={clsx(
-        "grid",
-        displayMode === "side-by-side"
-          ? "grid-cols-2 md:grid-cols-4 gap-6 md:gap-8"
-          : "grid-cols-4 md:grid-cols-8 gap-6 md:gap-8"
-      )}>
+      <div
+        className={clsx(
+          "grid",
+          displayMode === "side-by-side"
+            ? "grid-cols-2 md:grid-cols-4 gap-6 md:gap-8"
+            : "grid-cols-4 md:grid-cols-8 gap-6 md:gap-8",
+        )}
+      >
         {displayResults.map((r) => (
           <div
             key={r.name}
             className={clsx(
               "flex flex-col gap-2 text-center p-6 pb-4 rounded-lg border",
-              r.match ? "border-info/10 bg-info/5" : "border-error/20 bg-error/10"
+              r.match ? "border-info/10 bg-info/5" : "border-error/20 bg-error/10",
             )}
           >
             {displayMode === "side-by-side" ? (
               <div className="flex gap-4 justify-evenly">
-                <GenjikoSvg 
-                  className={clsx(
-                    r.match ? "text-info" : "text-error"
-                  )}
-                  rgs={r.rgs} 
-                  blocks={r.userResult} 
+                <GenjikoSvg
+                  className={clsx(r.match ? "text-info" : "text-error")}
+                  rgs={r.rgs}
+                  blocks={r.userResult}
                 />
                 <GenjikoSvg rgs={r.rgs} blocks={r.traditional} />
               </div>
             ) : (
-              <GenjikoOverlay
-                userBlocks={r.userResult}
-                traditionalBlocks={r.traditional}
-              />
+              <GenjikoOverlay userBlocks={r.userResult} traditionalBlocks={r.traditional} />
             )}
             <p className="text-sm">{r.name}</p>
           </div>

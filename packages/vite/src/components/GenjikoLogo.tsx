@@ -5,11 +5,7 @@ type Props = {
 };
 
 export const GenjikoLogo = ({ className }: Props) => (
-  <svg
-    className={clsx(className)}
-    viewBox="0 0 93.01 27.29"
-    xmlns="http://www.w3.org/2000/svg"
-  >
+  <svg className={clsx(className)} viewBox="0 0 93.01 27.29" xmlns="http://www.w3.org/2000/svg">
     <g
       fill="currentColor"
       strokeLinecap="round"

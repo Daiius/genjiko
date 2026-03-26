@@ -2,11 +2,7 @@ import { clsx } from "clsx";
 import { N, filterMultiBlocks, type LeveledBlock } from "core/genjiko";
 import { SIZE, SW, HSW, STEM_BOTTOM, posToX, levelToY, singletonTopY } from "../lib/layout";
 
-const renderBlocks = (
-  leveledBlocks: LeveledBlock[],
-  color: string,
-  opacity: number,
-) => {
+const renderBlocks = (leveledBlocks: LeveledBlock[], color: string, opacity: number) => {
   const multiBlocks = filterMultiBlocks(leveledBlocks);
   const connectedPositions = new Set<number>();
   for (const blk of multiBlocks) {

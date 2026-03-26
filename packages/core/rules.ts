@@ -5,7 +5,15 @@
 // 後に適用されるルールが前のルールの結果を上書きするため、
 // より一般的なルールを先に、より特殊なルールを後に置く。
 
-import { N, applyLevels, assignLevelsA, filterMultiBlocks, rgsToBlocks, type LeveledBlock, type RGS } from "./genjiko.ts";
+import {
+  N,
+  applyLevels,
+  assignLevelsA,
+  filterMultiBlocks,
+  rgsToBlocks,
+  type LeveledBlock,
+  type RGS,
+} from "./genjiko.ts";
 
 export type LevelRule = (blocks: LeveledBlock[]) => LeveledBlock[];
 
@@ -133,8 +141,28 @@ export const toLeveledBlocksWithRules = (rgs: RGS, rules: LevelRule[]): LeveledB
 };
 
 export const ruleRegistry = [
-  { id: "contained", label: "包含ルール", description: "外側を高く、内側を低く", rule: ruleContainedLower },
-  { id: "wider-span", label: "交差 span ルール", description: "span が広い方を低く", rule: ruleCrossingWiderSpanLower },
-  { id: "more-positions", label: "交差 positions ルール", description: "縦線が多い方を低く", rule: ruleCrossingMorePositionsLower },
-  { id: "edge", label: "端接触ルール", description: "端に触れる方を低く", rule: ruleCrossingEdgeLower(N) },
+  {
+    id: "contained",
+    label: "包含ルール",
+    description: "外側を高く、内側を低く",
+    rule: ruleContainedLower,
+  },
+  {
+    id: "wider-span",
+    label: "交差 span ルール",
+    description: "span が広い方を低く",
+    rule: ruleCrossingWiderSpanLower,
+  },
+  {
+    id: "more-positions",
+    label: "交差 positions ルール",
+    description: "縦線が多い方を低く",
+    rule: ruleCrossingMorePositionsLower,
+  },
+  {
+    id: "edge",
+    label: "端接触ルール",
+    description: "端に触れる方を低く",
+    rule: ruleCrossingEdgeLower(N),
+  },
 ] as const;

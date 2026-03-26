@@ -1,2 +1,30 @@
 @import "tailwindcss";
 @plugin "daisyui";
+
+@keyframes reveal {
+  from {
+    filter: blur(12px);
+    translate: 0 20px;
+  }
+  to {
+    filter: blur(0);
+    translate: 0 0;
+  }
+}
+
+@utility animate-reveal {
+  animation: reveal 1.2s ease-out both;
+}
+
+@keyframes bg-reveal {
+  from {
+    filter: blur(12px);
+  }
+  to {
+    filter: blur(0);
+  }
+}
+
+@utility animate-bg-reveal {
+  animation: bg-reveal 1.2s ease-out both;
+}

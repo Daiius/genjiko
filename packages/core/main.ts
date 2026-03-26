@@ -339,7 +339,6 @@ const commandValidate = () => {
   }
 };
 
-
 const printComparison = (
   name: string,
   rgs: number[],
