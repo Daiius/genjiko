@@ -2,8 +2,14 @@ import { clsx } from "clsx";
 import { N, filterMultiBlocks, type LeveledBlock, type RGS } from "core/genjiko";
 import { toLeveledBlocks } from "core/rules";
 import {
-  SIZE, SW, HSW, STEM_BOTTOM,
-  posToX, levelToY, normalizeForRendering, singletonTopY,
+  SIZE,
+  SW,
+  HSW,
+  STEM_BOTTOM,
+  posToX,
+  levelToY,
+  normalizeForRendering,
+  singletonTopY,
 } from "./lib/layout";
 
 const vRect = (x: number, top: number, bottom: number) => (
@@ -34,6 +40,8 @@ export const GenjikoSvg = ({ rgs, levels, blocks, className }: Props) => {
       className={clsx(className)}
       viewBox={`0 0 ${SIZE} ${SIZE}`}
       xmlns="http://www.w3.org/2000/svg"
+      // 縦線と横線が重なる角付近でサブピクセルレンダリングにより線が太く見える問題への対処
+      shapeRendering="crispEdges"
     >
       {multiBlocks.map((blk, i) => {
         const hY = levelToY(blk.level) - HSW;
@@ -43,7 +51,13 @@ export const GenjikoSvg = ({ rgs, levels, blocks, className }: Props) => {
           <g key={`g-${i}`} fill="currentColor">
             {hRect(hY, left, right)}
             {blk.positions.map((pos) => (
-              <rect key={pos} x={posToX(pos) - HSW} y={levelToY(blk.level) - HSW} width={SW} height={STEM_BOTTOM - (levelToY(blk.level) - HSW)} />
+              <rect
+                key={pos}
+                x={posToX(pos) - HSW}
+                y={levelToY(blk.level) - HSW}
+                width={SW}
+                height={STEM_BOTTOM - (levelToY(blk.level) - HSW)}
+              />
             ))}
           </g>
         );
