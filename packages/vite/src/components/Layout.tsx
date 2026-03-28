@@ -12,13 +12,29 @@ export const Layout = () => (
       <div className="flex-none">
         <ul className="menu menu-horizontal px-1">
           <li>
-            <Link to="/">一覧</Link>
+            <Link
+              to="/"
+              className="data-[status=active]:active data-[status=active]:font-bold data-[status=active]:bg-base-300"
+              activeOptions={{ exact: true }}
+            >
+              一覧
+            </Link>
           </li>
           <li>
-            <Link to="/compare">比較ゲーム</Link>
+            <Link
+              to="/compare"
+              className="data-[status=active]:active data-[status=active]:font-bold data-[status=active]:bg-base-300"
+            >
+              比較ゲーム
+            </Link>
           </li>
           <li>
-            <Link to="/design">デザイン</Link>
+            <Link
+              to="/design"
+              className="data-[status=active]:active data-[status=active]:font-bold data-[status=active]:bg-base-300"
+            >
+              デザイン
+            </Link>
           </li>
         </ul>
       </div>

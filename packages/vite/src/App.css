@@ -28,3 +28,11 @@
 @utility animate-bg-reveal {
   animation: bg-reveal 1.2s ease-out both;
 }
+
+@utility mask-cutout {
+  mask-size: contain, cover;
+  mask-origin: content-box, border-box;
+  mask-repeat: no-repeat, no-repeat;
+  mask-position: center, center;
+  mask-composite: exclude;
+}
