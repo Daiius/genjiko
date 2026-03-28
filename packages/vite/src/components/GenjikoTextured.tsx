@@ -15,10 +15,16 @@ import {
 type Props = {
   rgs: RGS;
   levels?: number[];
+  textureHref?: string;
   className?: string;
 };
 
-export const GenjikoTextured = ({ rgs, levels, className }: Props) => {
+export const GenjikoTextured = ({
+  rgs,
+  levels,
+  textureHref = "/paper-gradation.webp",
+  className,
+}: Props) => {
   const leveledBlocks = normalizeForRendering(toLeveledBlocks(rgs, levels));
   const multiBlocks = filterMultiBlocks(leveledBlocks);
 
@@ -69,7 +75,7 @@ export const GenjikoTextured = ({ rgs, levels, className }: Props) => {
         </clipPath>
       </defs>
       <image
-        href="/paper-gradation.webp"
+        href={textureHref}
         x="0"
         y="0"
         width={SIZE}

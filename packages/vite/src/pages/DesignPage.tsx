@@ -2,6 +2,7 @@ import { useState } from "react";
 import { clsx } from "clsx";
 import data from "core/data.json";
 import { GenjikoTextured } from "../components/GenjikoTextured";
+import { bgClassName, defaultBgClassName, fgHref, defaultFgHref } from "../lib/design-themes";
 
 export const DesignPage = () => {
   const [selectedIndex, setSelectedIndex] = useState(0);
@@ -26,13 +27,17 @@ export const DesignPage = () => {
       <div className="relative flex-1 min-h-0 overflow-hidden">
         <div
           key={`bg-${selectedIndex}`}
-          className="absolute -inset-6 bg-[url(/paper.webp)] bg-[length:auto_100%] bg-repeat-x bg-center animate-bg-reveal"
+          className={clsx(
+            "absolute -inset-6 bg-[length:auto_100%] bg-repeat-x bg-center animate-bg-reveal",
+            bgClassName[entry.id] ?? defaultBgClassName,
+          )}
         />
         <div className="relative h-full flex items-center justify-center p-8">
           <GenjikoTextured
             key={selectedIndex}
             rgs={entry.rgs}
             levels={entry.levels}
+            textureHref={fgHref[entry.id] ?? defaultFgHref}
             className="max-h-full max-w-full w-auto h-full animate-reveal"
           />
         </div>
