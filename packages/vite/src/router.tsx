@@ -20,7 +20,7 @@ const compareRoute = createRoute({
 
 const designRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: "/design",
+  path: "/design/$id",
   component: DesignPage,
 });
 
